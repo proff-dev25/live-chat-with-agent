@@ -1,0 +1,78 @@
+services:
+
+
+  live_chat_db:
+    image: postgres:18.3-trixie@sha256:0c24d31b13a9801233f136bc80e908bda9577ab7e9c622e572eebc13c186ed4d
+    container_name: postgres_db
+    environment:
+      POSTGRES_USER: user        # Optional: default is 'postgres'
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: livechat    # Optional: default is 'postgres'
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/18/main
+    restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d livechat"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+
+  live_chat_redis:
+    image: redis:7.4.9-bookworm@sha256:9b2f5875ff6273bdc08e296427f3c727256578754800be9fc7d3a4f4e93a9f76
+    container_name: live_redis_server
+    ports:
+      - "6379:6379"           # Redis default port
+    volumes:
+      - redis_data:/data      # persist Redis data
+    restart: always
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+
+  deps:
+    build:
+      context: .
+      target: deps
+      
+
+  db_init:
+    build:
+      context: .
+      target: db_init
+    command: ["npx", "prisma", "generate"]
+
+
+  app:
+    build:
+      context: .
+      target: publish
+    env_file:
+      - .env
+    depends_on:
+      - live_chat_db
+    command: ["sh", "-c", "npx prisma migrate deploy && npm run start"]
+    ports:
+      - "3000:3005"
+
+  dev_app:
+    build:
+      context: .
+      target: run_dev
+    env_file:
+      - .env.dev
+    depends_on:
+      - live_chat_db
+    command: ["sh", "-c", "npx prisma migrate deploy && npm run dev"]
+    ports:
+      - "3000:3000"
+
+volumes:
+  db_data:
+  next_data:
+  redis_data:

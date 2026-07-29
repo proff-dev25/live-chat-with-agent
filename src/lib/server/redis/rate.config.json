@@ -1,0 +1,22 @@
+{
+    "loginTryLimit":{
+        "limit":30,
+        "duration":600,
+        "key_prefix":"rate_limit:login:attempt"
+    },
+    "clientChatRateLimit":{
+        "limit":300,
+        "duration":60,
+        "key_prefix":"rate_limit:message_send:client"
+    },
+    "clientUploadRateLimit":{
+        "limit":10,
+        "duration":60,
+        "key_prefix":"rate_limit:upload:client"
+    },
+    "agentUploadRateLimit":{
+        "limit":30,
+        "duration":60,
+        "key_prefix":"rate_limit:upload:agent"
+    }
+}

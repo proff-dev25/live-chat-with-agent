@@ -1,0 +1,47 @@
+import { createPrismaRedisCache } from "prisma-redis-middleware";
+import { getConnection } from "./index";
+
+const redisClient = getConnection();
+const cacheTime = Number(process.env.PRISMA_REDIS_CACHE_TIME ?? 300);
+const referencesTTL = Number(process.env.PRISMA_REDIS_REFERENCES_TTL ?? 300);
+
+export const prismaRedisCacheMiddleware = createPrismaRedisCache({
+  cacheTime,
+  storage: {
+    type: "redis",
+    options: {
+      client: redisClient,
+      invalidation: {
+        referencesTTL,
+      },
+    //   log: process.env.NODE_ENV !== "production" ? console : undefined,
+    },
+  },
+  models: [
+    {
+      model: "Message",
+      cacheTime,
+      invalidateRelated: ["Conversation", "User"],
+    },
+    {
+      model: "Conversation",
+      cacheTime,
+      invalidateRelated: ["Message", "User"],
+    },
+    {
+      model: "User",
+      cacheTime,
+    },
+  ],
+  excludeMethods: ["count", "groupBy"],
+  excludeModels: ["Session", "VerificationToken"],
+  onMiss:()=>{
+      console.log("[Prisma Redis Cache] miss");
+  },
+  onHit: (key) => {
+    console.log("[Prisma Redis Cache] hit");
+  },
+  onError: (error) => {
+    console.error("[Prisma Redis Cache]", error);
+  },
+});
