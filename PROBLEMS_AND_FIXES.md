@@ -224,12 +224,46 @@ Customer ↔ agent messaging works. Roles (`CUSTOMER`, `AGENT`, `ADMIN`) work. A
 
 ---
 
+## Part D — Extended features
+
+### 17. Bot auto-reply (admin-controlled)
+
+Short summary of what was added, how, and why:
+
+1. **Data model** — Added `BOT` role, `AppSettings` (on/off, mode, bot display name), and a seeded bot user (`bot@system.local`).  
+   **Why:** Bot needs a real `Message.senderId`, and admins need DB-backed settings (not only env).
+
+2. **Bot module (`src/lib/bot/`)** — Settings read/write, bot user lookup, FAQ/canned replies, auto-reply orchestrator.  
+   **Why:** Keep bot logic separate but in the **same** Next.js app (no second root project).
+
+3. **Hook after customer send** — After `POST /api/messages` saves a customer message, if auto-reply is on → create a bot `Message` → same `broadcast-message` / `chat-updated` socket path as humans.  
+   **Why:** One write path keeps widget + agent UI in sync.
+
+4. **Stop when a human takes over** — Skip bot if chat is closed or has `assignedAgentId` (and respect `WAITING_ONLY` vs `UNTIL_CLAIMED`).  
+   **Why:** Avoid bot and agent talking over each other after claim.
+
+5. **Admin toggle** — `/admin` → Bot auto-reply section + `GET/PATCH /api/admin/settings`.  
+   **Why:** Switch auto vs manual without code changes or redeploy. **Off** = previous manual-only behavior.
+
+6. **UI polish** — Bot name/role in chat; agents see bot messages on the support side.  
+   **Why:** Clear that the reply is from the bot, not the customer.
+
+| | |
+|---|---|
+| **Default** | Auto-reply **off** (manual agents, same as before) |
+| **Modes** | `WAITING_ONLY` · `UNTIL_CLAIMED` |
+| **Replies** | FAQ/canned in `src/lib/bot/reply.ts` (swap later for LLM without changing the pipeline) |
+| **Files** | `prisma/schema.prisma`, `prisma/seed.ts`, `prisma/migrations/20260730120000_bot_auto_reply/`, `src/lib/bot/*`, `src/app/api/messages/route.ts`, `src/app/api/admin/settings/route.ts`, `src/components/AdminPanel.tsx`, `src/components/ChatWindow.tsx` |
+| **Status** | Implemented |
+
+---
+
 ## Out of scope / known MVP limits
 
-- Agents still answer **manually** (no AI auto-reply)  
+- Bot replies are **FAQ/canned**, not LLM/AI (module is structured so an LLM can replace `reply.ts` later)  
 - Socket `join-conversation` / `join-agent-room` are still open to clients who know IDs (server-side forge events are gated; full JWT socket auth would be a further hardening step)  
 - Message history inside a single chat is still loaded in full (only inbox/user **lists** are paginated)
 
 ---
 
-*Generated from the Live-Chat debugging and security hardening session. Rechecked against the repository after implementation. Updated after list pagination was added.*
+*Generated from the Live-Chat debugging and security hardening session. Rechecked against the repository after implementation. Updated after list pagination and bot auto-reply were added.*

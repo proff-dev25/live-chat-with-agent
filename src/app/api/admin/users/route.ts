@@ -21,6 +21,7 @@ export async function GET(req: Request) {
 
   const where = {
     email: { not: null },
+    role: { not: "BOT" as const },
   }
 
   const [total, users] = await Promise.all([

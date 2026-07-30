@@ -1,4 +1,5 @@
 import { auth } from "@/auth"
+import { handleCustomerMessageAutoReply } from "@/lib/bot"
 import { resolveTrustedGuestUserId } from "@/lib/guest-auth"
 import { conversationParticipantInclude, publicUserSelect } from "@/lib/safe-user"
 import { prisma } from "@/lib/server/prisma"
@@ -278,6 +279,14 @@ export async function POST(req: Request) {
     emitSocketEvent("chat-updated", updatedConversation, { serverUrl }).catch((err) =>
       console.error("emitSocketEvent chat-updated error:", err)
     )
+
+    if (sender.role === "CUSTOMER" && body) {
+      handleCustomerMessageAutoReply({
+        conversationId,
+        customerText: body,
+        serverUrl,
+      }).catch((err) => console.error("bot auto-reply error:", err))
+    }
 
     return NextResponse.json(message)
   } catch (error) {

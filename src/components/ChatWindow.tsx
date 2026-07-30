@@ -250,6 +250,7 @@ export default function ChatWindow({
 
   const getSenderLabel = (message: Message, isMe: boolean) => {
     if (isMe && viewerIsCustomer) return "You"
+    if (message.sender.role === "BOT") return message.sender.name || "Support Bot"
     if (message.sender.name && message.sender.email && message.sender.phoneNumber)
       return `${message.sender.name} (${message.sender.email} · ${message.sender.phoneNumber})`
     if (message.sender.name && message.sender.email) return `${message.sender.name} (${message.sender.email})`
@@ -410,6 +411,9 @@ export default function ChatWindow({
         ) : (
           messages.map((message) => {
             const isMe = message.senderId === currentUserId
+            const alignEnd = viewerIsCustomer
+              ? isMe
+              : message.sender.role !== "CUSTOMER"
             const status = resolveMessageStatus({
               deliveryStatus: message.status,
               createdAt: message.createdAt,
@@ -418,9 +422,9 @@ export default function ChatWindow({
               viewerIsCustomer,
             })
             return (
-              <div key={message?.id} className={`flex ${isMe ? "justify-end" : "justify-start"}`}>
+              <div key={message?.id} className={`flex ${alignEnd ? "justify-end" : "justify-start"}`}>
                 <div
-                  className={`max-w-[80%] rounded-[24px] border p-4 shadow-sm ${isMe
+                  className={`max-w-[80%] rounded-[24px] border p-4 shadow-sm ${alignEnd
                       ? "bg-[#dcf8c6] text-slate-900 border-[#cbe7b6]"
                       : "bg-white text-slate-900 border-slate-200"
                     }`}

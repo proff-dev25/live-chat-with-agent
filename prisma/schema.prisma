@@ -135,6 +135,21 @@ enum UserRole {
   ADMIN
   AGENT
   CUSTOMER
+  BOT
+}
+
+enum AutoReplyMode {
+  WAITING_ONLY
+  UNTIL_CLAIMED
+}
+
+model AppSettings {
+  id               String        @id @default("default")
+  autoReplyEnabled Boolean       @default(false)
+  autoReplyMode    AutoReplyMode @default(WAITING_ONLY)
+  botDisplayName   String        @default("Support Bot")
+  updatedAt        DateTime      @updatedAt
+  updatedById      String?
 }
 
 enum MessageDeliveryStatus {

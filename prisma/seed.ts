@@ -2,7 +2,35 @@ import { PrismaClient } from "@prisma/client"
 
 const prisma = new PrismaClient()
 
+const BOT_EMAIL = "bot@system.local"
+
 async function main() {
+  await prisma.appSettings.upsert({
+    where: { id: "default" },
+    update: {},
+    create: {
+      id: "default",
+      autoReplyEnabled: false,
+      autoReplyMode: "WAITING_ONLY",
+      botDisplayName: "Support Bot",
+    },
+  })
+
+  await prisma.user.upsert({
+    where: { email: BOT_EMAIL },
+    update: {
+      role: "BOT",
+      name: "Support Bot",
+    },
+    create: {
+      email: BOT_EMAIL,
+      role: "BOT",
+      name: "Support Bot",
+    },
+  })
+
+  console.log(`Bot user seeded: ${BOT_EMAIL}`)
+
   const agentEmail = process.env.SEED_AGENT_EMAIL?.trim().toLowerCase()
 
   if (!agentEmail) {
